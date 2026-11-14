@@ -63,3 +63,15 @@ Caps Lock and layer indications are disabled. A reboot retains startup lights.
 
 The direct left-central build includes `studio-rpc-usb-uart`; connect that half
 by USB to use Studio. Studio was already enabled in the board defaults.
+
+## Display-free nice!nano dongle
+
+The dongle target uses `nice_nano//zmk` with only `cornix_dongle_adapter`.
+Display support is disabled in the adapter configuration. USB keyboard output,
+Studio USB transport, mouse support, and the `nrf52840-nosd` layout remain enabled.
+
+For dongle mode use `cornix_dongle_nosd.uf2`,
+`cornix_left_for_dongle_nosd.uf2`, and `cornix_right_nosd.uf2`.
+Clear the affected split bonds when changing the left half from central to
+peripheral, then restart all three devices together. The default left-half
+firmware remains available for operation without a dongle.
