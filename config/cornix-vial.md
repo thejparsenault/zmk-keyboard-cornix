@@ -29,8 +29,9 @@ Confirm direction on the physical hardware; the two firmware implementations
 may interpret encoder wiring differently. Left click is play/pause, right click
 is mute, and higher layers inherit those clicks.
 
-Home-row modifier keys use the shipped Cornix custom behaviors: `hm_l` and
-`hm_r` use balanced flavor with a 250 ms tapping term; `hm_shift_r` uses
+Home-row modifier keys use tuned Cornix custom behaviors: `hm_l` and
+`hm_r` use tap-preferred flavor with a 300 ms tapping term to favor letter
+rolls over accidental modifiers; `hm_shift_r` retains balanced flavor and uses
 200 ms for Quote/Right Shift. All use a 200 ms quick-tap window, 70 ms
 prior-idle requirement, opposite-hand plus selected thumb trigger positions,
 and hold-trigger-on-release. Escape/Right Alt also uses `hm_l`. Dedicated
