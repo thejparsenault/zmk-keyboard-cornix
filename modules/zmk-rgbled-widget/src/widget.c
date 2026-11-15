@@ -1520,12 +1520,13 @@ static int led_battery_listener_cb(const zmk_event_t *eh) {
     if (!initialized) {
         return 0;
     }
-    if (current_activity_state != ZMK_ACTIVITY_ACTIVE) {
-        return 0;
-    }
     bool is_usb_event = (as_zmk_usb_conn_state_changed(eh) != NULL);
     struct zmk_battery_state_changed *bat_ev = as_zmk_battery_state_changed(eh);
     bool is_charging = zmk_usb_is_powered();
+    // USB plug/unplug and charging updates must work without a keypress.
+    if (current_activity_state != ZMK_ACTIVITY_ACTIVE && !is_usb_event && !is_charging) {
+        return 0;
+    }
 
 #if IS_ENABLED(CONFIG_RGBLED_WIDGET_WS2812)
     if (bat_ev != NULL && bat_ev->state_of_charge > 0) {
@@ -1714,7 +1715,7 @@ static int led_activity_listener_cb(const zmk_event_t *eh) {
         quiet_wake = true;
         k_work_cancel_delayable(&wake_check_work);
         k_work_cancel_delayable(&indicate_connectivity_work);
-        LOG_INF("Activity %s, turning off LEDs and ext_power",
+        LOG_INF("Activity %s, clearing non-charging indicators",
                 ev->state == ZMK_ACTIVITY_IDLE ? "IDLE" : "SLEEP");
 #if IS_ENABLED(CONFIG_RGBLED_WIDGET_WS2812)
         if (led_timeout_work_ready) {
@@ -1722,6 +1723,10 @@ static int led_activity_listener_cb(const zmk_event_t *eh) {
         }
         k_mutex_lock(&ws2812_mutex, K_FOREVER);
         for (int i = 0; i < CONFIG_RGBLED_WIDGET_LED_COUNT; i++) {
+            // Keep the current charging/full animation and its timeout intact.
+            if (zmk_usb_is_powered() && led_states[i].status_type == STATUS_BATTERY) {
+                continue;
+            }
             led_colors[i] = (struct led_rgb){0, 0, 0};
             led_states[i].current_color = 0;
             led_states[i].base_color = 0;
@@ -1734,7 +1739,7 @@ static int led_activity_listener_cb(const zmk_event_t *eh) {
             led_states[i].anim.type = ANIM_STATIC;
         }
         ws2812_update_strip_locked();
-        if (ext_power_dev && ext_power_is_on) {
+        if (ext_power_dev && ext_power_is_on && ws2812_strip_can_power_off_locked()) {
             k_work_cancel_delayable(&ext_power_off_work);
             ext_power_disable(ext_power_dev);
             ext_power_is_on = false;
@@ -1742,6 +1747,8 @@ static int led_activity_listener_cb(const zmk_event_t *eh) {
             LOG_INF("ext_power OFF (activity state change)");
         }
         k_mutex_unlock(&ws2812_mutex);
+        // Continue charging animation frames and full-charge timeout in idle.
+        schedule_led_update();
 #else
         set_rgb_leds(0, 0);
 #endif
